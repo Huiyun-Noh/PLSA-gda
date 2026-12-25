@@ -5,6 +5,10 @@ from utils.graph import edge_rate_uppertri, upper_tri_edges
 from utils.train import predict_labels
 
 
+def both_directions(u, v):
+    return np.concatenate([u, v]), np.concatenate([v, u])
+
+
 class PairAlign:
     """Pair-Align (Liu et al., 2024): moment matching of the predicted label pairs on
     target edges, solved as a constrained least-squares problem."""
@@ -31,12 +35,12 @@ class PairAlign:
         pred_src = predict_labels(model, X_src, device)
         pred_tar = predict_labels(model, X_tar, device)
 
-        u, v = upper_tri_edges(A_tar)
+        u, v = both_directions(*upper_tri_edges(A_tar))
         p = np.zeros((L, L))
         np.add.at(p, (pred_tar[u], pred_tar[v]), 1.0)
         p /= len(u)
 
-        u, v = upper_tri_edges(A_src)
+        u, v = both_directions(*upper_tri_edges(A_src))
         M = np.zeros((L, L, L, L))
         np.add.at(M, (pred_src[u], pred_src[v], y_src[u], y_src[v]), 1.0)
         M /= len(u)
